@@ -41,6 +41,7 @@ check "key masked" 'grep -q "::add-mask::testkey" $T/out'
 check "no bot check in happy path" '! grep -q "bot check" $T/out'
 printf '<h1>changed</h1>' > "$WS/pub/index.html"
 run test-site
+# The stub uses the live ETag format (sha256[:32]); an MD5 compare would re-upload the unchanged file and make the count below 4.
 check "second run: changed file uses If-Match, unchanged skipped" '[ $RC = 0 ] && [ "$(count PUT /files/)" = 3 ] && curl -s $STUB/__log | grep -q "\"if_match\": \"\\\\\"" '
 
 echo "# (a) bot check answers first N requests, then real JSON"

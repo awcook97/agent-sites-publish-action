@@ -16,7 +16,7 @@ def reset(cfg):
 
 
 def etag(b):
-    return '"' + hashlib.md5(b).hexdigest() + '"'
+    return '"' + hashlib.sha256(b).hexdigest()[:32] + '"'
 
 
 class H(BaseHTTPRequestHandler):

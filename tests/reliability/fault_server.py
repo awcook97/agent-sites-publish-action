@@ -22,7 +22,7 @@ S = {"sites": {}, "log": [], "rules": [], "creates": {}, "accounts": 0}
 LOCK = threading.RLock()
 
 
-def etag(b): return '"' + hashlib.md5(b).hexdigest() + '"'
+def etag(b): return '"' + hashlib.sha256(b).hexdigest()[:32] + '"'   # like the service: first 32 hex characters of the SHA-256
 
 
 class H(BaseHTTPRequestHandler):

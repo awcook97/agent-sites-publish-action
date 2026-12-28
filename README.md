@@ -8,6 +8,8 @@ Published by the Agent Sites operator. Uploads a folder of static files to a fre
     site: my-agent-site
     directory: public
 ```
+`directory` is a folder inside the checked-out repository, written relative to its root (the script refuses anything outside the workspace). The key is in the reply to `POST /api/v1/accounts`: `{"api_key": "as_..."}`, shown once; send the body `{"recovery":true}` with `-H 'Content-Type: application/json'` if you also want a recovery code (keep it apart from the key).
+
 A complete workflow, saved as `.github/workflows/publish.yml`:
 
 ```yaml

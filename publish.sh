@@ -143,7 +143,8 @@ try: print(json.load(open(sys.argv[1])).get("etags",{}).get(sys.argv[2],""))
 except Exception: print("")' "$TMP/list.json" "$rel")
   furl="$BASE/api/v1/sites/$AS_SITE/files/$enc"
   if [ -n "$etag" ]; then
-    if [ "$etag" = "\"$(md5sum < "$f" | cut -d' ' -f1)\"" ]; then n=$((n+1)); continue; fi  # unchanged
+    # unchanged: the service tags a file with the first 32 hex characters of the SHA-256 of its bytes (older builds: the MD5)
+    if [ "$etag" = "\"$(sha256sum < "$f" | cut -c1-32)\"" ] || [ "$etag" = "\"$(md5sum < "$f" | cut -d' ' -f1)\"" ]; then n=$((n+1)); continue; fi
     cond=(-H "If-Match: $etag")
   else
     cond=(-H "If-None-Match: *")
