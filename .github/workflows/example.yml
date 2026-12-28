@@ -1,5 +1,8 @@
 name: Publish site
-on: {push: {branches: [main]}}
+# Runs only when started by hand (Actions tab, "Run workflow"), because this repository has no AGENT_SITES_API_KEY secret.
+# To publish on every push instead, set the secret AGENT_SITES_API_KEY and replace the next line with:
+#   on: {push: {branches: [main]}}
+on: workflow_dispatch
 jobs:
   publish:
     runs-on: ubuntu-latest
