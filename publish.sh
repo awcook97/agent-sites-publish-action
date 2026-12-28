@@ -13,6 +13,8 @@ auth=(-H "Authorization: Bearer $AS_KEY")
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
 BODY="$TMP/body"
+# clean TEXT: text from the service or a file name goes into workflow commands, so drop control characters (a newline could start a new ::command::)
+clean() { printf '%s' "$1" | LC_ALL=C tr -d '\000-\037\177' | cut -c1-500; }
 MAX_TRIES=5
 RETRY_BASE_MS="${AGENT_SITES_RETRY_BASE_MS:-2000}"
 [[ "$RETRY_BASE_MS" =~ ^[0-9]+$ ]] || RETRY_BASE_MS=2000
@@ -21,6 +23,22 @@ BOT_MSG='The host'"'"'s bot check page ("One moment, please...") answered instea
 # Messages for a reply that is not a real answer from the API. Kinds (RKIND): bot (the host's bot check page),
 # net (no answer: connection failed, timeout, reset, cut short), gateway (HTTP 502/503/504), rate (HTTP 429).
 # fail_bot [extra]: stop after the failure won; never tries to get around a bot check.
+# page_limit WHAT: the service refused with HTTP 403 and error page_limit (this site's included pages are used up). Show its own words, upload nothing more, never pay, never call a buy endpoint. Exit 4.
+page_limit() {
+  [ "${RCODE:-}" = "403" ] || return 0
+  python3 -I - "$BODY" "$1" <<'PY' || return 0
+import json, sys
+try: d = json.load(open(sys.argv[1]))
+except Exception: sys.exit(1)
+if not isinstance(d, dict) or d.get("error") != "page_limit": sys.exit(1)
+def one(x): return " ".join(str(x).split())[:500]
+print("::error::" + sys.argv[2] + ": the service refused this because of the page limit. " + one(d.get("message", "")))
+for o in (d.get("options") or [])[:6]: print("::notice::" + one(o))
+if d.get("fits"): print("::notice::This request fits if it carries only: " + ", ".join(one(f) for f in d["fits"][:5]))
+print("::notice::Nothing was paid: this action never pays and never calls the buy endpoint. Extra pages need the owner's yes and their own wallet. To stay free, put the sections on ONE page (links like #about) and run again.")
+PY
+  exit 4
+}
 fail_bot() {
   local tries="$MAX_TRIES tries" msg
   [ "${RTRIES:-$MAX_TRIES}" = 1 ] && tries="1 try" || tries="${RTRIES:-$MAX_TRIES} tries"
@@ -32,7 +50,7 @@ fail_bot() {
     *) msg="$BOT_MSG";;
   esac
   [ "${RKIND:-}" = rate ] && set -- ""   # a 429 means the call did not run
-  echo "::error::$msg ${1:-}"
+  echo "::error::$(clean "$msg ${1:-}")"
   exit 1
 }
 
@@ -102,7 +120,8 @@ if [ "$code" = "404" ]; then
     REQ_SAFE=0
     req POST "$BASE/api/v1/sites" -H 'Content-Type: application/json' -d "{\"name\":\"$AS_SITE\"}"
     if [ "$RBOT" = 0 ]; then
-      [ "$RCODE" = "201" ] || [ "$RCODE" = "200" ] || { echo "::error::create failed ($RCODE): $(cat "$BODY")"; exit 1; }
+      page_limit "creating the site"
+      [ "$RCODE" = "201" ] || [ "$RCODE" = "200" ] || { echo "::error::create failed ($RCODE): $(clean "$(cat "$BODY")")"; exit 1; }
       created=1; break
     fi
     [ "$RGIVEUP" = 0 ] && [ "$i" -lt "$MAX_TRIES" ] || { [ "$RKIND" = rate ] && fail_bot; RTRIES=$i; fail_bot "The site may or may not have been created: check with GET $BASE/api/v1/sites/$AS_SITE."; }
@@ -169,10 +188,11 @@ except Exception:
 sys.exit(0 if got==w else 1)' "$BODY" "$f"; then
       n=$((n+1)); continue
     fi
-    echo "::error::conflict on $rel: the file on the site differs from the local one and was changed by someone else; not overwritten"
+    echo "::error::conflict on $(clean "$rel"): the file on the site differs from the local one and was changed by someone else; not overwritten"
     exit 1
   fi
-  [ "$RCODE" = "200" ] || [ "$RCODE" = "201" ] || { echo "::error::upload of $rel failed ($RCODE): $(cat "$BODY")"; exit 1; }
+  page_limit "uploading $rel"
+  [ "$RCODE" = "200" ] || [ "$RCODE" = "201" ] || { echo "::error::upload of $(clean "$rel") failed ($RCODE): $(clean "$(cat "$BODY")")"; exit 1; }
   n=$((n+1))
 done < <(find . "${find_args[@]}" -print0)
 url=$(python3 -c "import json,sys;print(json.load(open(sys.argv[1]))['url'])" "$TMP/site.json" 2>/dev/null || echo "https://$AS_SITE.${BASE#https://}/")

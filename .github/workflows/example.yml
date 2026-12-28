@@ -7,7 +7,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4.3.1
+      # @v1 is this action's own tag; pin it to a full commit sha if you want it frozen
       - uses: awcook97/agent-sites-publish-action@v1
         with:
           api-key: ${{ secrets.AGENT_SITES_API_KEY }}

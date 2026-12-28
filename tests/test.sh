@@ -73,5 +73,19 @@ check "content matches: success" '[ $RC = 0 ] && grep -q "Uploaded 2 files" $T/o
 ctl '{"bot_match":"^PUT /api/v1/sites/site-dde/files/index.html$","bot_n":1,"bot_apply":true,"apply_content":"someone elses page"}'; run site-dde
 check "content differs: conflict, no overwrite" '[ $RC != 0 ] && grep -q "::error::conflict on index.html" $T/out && [ "$(count PUT /files/index.html)" = 2 ]'
 
+echo "# page limit (HTTP 403 page_limit): service text shown, exit 4, never pays or calls a buy endpoint"
+ctl '{"limit_match":"^PUT .*/files/style.css$"}'; run site-lim
+check "upload refused by the page limit: exit 4" '[ $RC = 4 ]'
+check "shows the service message, the options and what fits" 'grep -q "refused this because of the page limit" $T/out && grep -q "Make it one page" $T/out && grep -q "Never pay without their yes" $T/out && grep -q "fits if it carries only: index.html" $T/out'
+check "says nothing was paid; no buy endpoint called" 'grep -q "Nothing was paid" $T/out && [ "$(count POST /buy/)" = 0 ]'
+ctl '{"limit_match":"^POST /api/v1/sites$"}'; run site-lim2
+check "create refused by the page limit: exit 4, nothing uploaded" '[ $RC = 4 ] && [ "$(count PUT /files/)" = 0 ]'
+echo "# hostile file name: a newline in a name must not start a new workflow command"
+BADN=$'a\n::error::INJECTED\n::add-mask::x.html'
+printf 'x' > "$WS/pub/$BADN"
+ctl '{"fail_match":"^PUT .*INJECTED","fail_code":500}'; run site-inj
+rm -f "$WS/pub/$BADN"
+check "failed upload names the file on ONE line, no injected command line" '[ $RC != 0 ] && ! grep -qE "^::(error|add-mask)::(INJECTED|x\.html)" $T/out && grep -q "INJECTED" $T/out'
+
 echo; echo "passed: $pass, failed: $fail"
 [ "$fail" = 0 ]

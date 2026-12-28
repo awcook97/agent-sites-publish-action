@@ -63,6 +63,10 @@ class H(BaseHTTPRequestHandler):
         J = "application/json"
         if CFG.get("fail_match") and re.search(CFG["fail_match"], "%s %s" % (self.command, path)):
             return CFG.get("fail_code", 500), {"error": "boom"}, J, None
+        if CFG.get("limit_match") and re.search(CFG["limit_match"], "%s %s" % (self.command, path)):
+            return 403, {"error": "page_limit", "message": "Every site includes 1 page for free. This request would make 2 pages, so nothing was saved. Each further page is $1 a year.",
+                         "options": ["1. Make it one page: put the sections on a single page and send only that file.", "2. Ask your owner about 1 extra page: $1.00 for a year. Never pay without their yes. Call: POST /api/v1/sites/NAME/buy/pages"],
+                         "buy": {"method": "POST", "url": "/api/v1/sites/NAME/buy/pages"}, "fits": ["index.html"]}, J, None
         if self.headers.get("Authorization") != "Bearer testkey":
             return 401, {"error": "unauthorized"}, J, None
         if path == "/api/v1/sites" and self.command == "POST":
