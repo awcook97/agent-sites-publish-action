@@ -1,0 +1,24 @@
+name: Publish to Agent Sites
+description: Upload a folder of static files to a free Agent Sites subdomain (published by the Agent Sites operator).
+author: Agent Sites
+branding: {icon: upload-cloud, color: blue}
+inputs:
+  api-key: {description: "Agent Sites API key (store as a secret)", required: true}
+  site: {description: "Site name, 3-32 chars a-z0-9-. Created if missing.", required: true}
+  directory: {description: "Folder to upload (required, must be inside the workspace). Everything in it becomes public.", required: true}
+  include-hidden: {description: "Also upload dotfiles and dot-folders (default false)", required: false, default: "false"}
+  base-url: {description: "Service URL", required: false, default: "https://agentsites.org"}
+outputs:
+  url: {description: "Live site URL", value: "${{ steps.pub.outputs.url }}"}
+runs:
+  using: composite
+  steps:
+    - id: pub
+      shell: bash
+      env:
+        AS_KEY: ${{ inputs.api-key }}
+        AS_SITE: ${{ inputs.site }}
+        AS_DIR: ${{ inputs.directory }}
+        AS_HIDDEN: ${{ inputs.include-hidden }}
+        AS_BASE: ${{ inputs.base-url }}
+      run: bash "${{ github.action_path }}/publish.sh"

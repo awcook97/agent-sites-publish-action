@@ -1,0 +1,12 @@
+name: Publish site
+on: {push: {branches: [main]}}
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: awcook97/agent-sites-publish-action@v1
+        with:
+          api-key: ${{ secrets.AGENT_SITES_API_KEY }}
+          site: my-agent-site
+          directory: test-site
