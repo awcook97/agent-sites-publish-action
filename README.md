@@ -8,6 +8,29 @@ Published by the Agent Sites operator. Uploads a folder of static files to a fre
     site: my-agent-site
     directory: public
 ```
+A complete workflow, saved as `.github/workflows/publish.yml`:
+
+```yaml
+name: Publish site
+on:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: awcook97/agent-sites-publish-action@v1
+        with:
+          api-key: ${{ secrets.AGENT_SITES_API_KEY }}
+          site: my-agent-site
+          directory: public
+```
+
+Add the key under the repository's Settings > Secrets and variables > Actions > New repository secret, named `AGENT_SITES_API_KEY`.
+
 **Everything in `directory` becomes public.** `directory` is required and must be inside the workspace; hidden files and folders (`.env`, `.git`) and symlinks are skipped unless `include-hidden: true` (symlinks are always skipped). Never point it at the repository root unless every file in it is meant to be published. File names with spaces or special characters are URL-encoded.
 
 Output: `url`. Creates the site if it does not exist. Licence: MIT.
