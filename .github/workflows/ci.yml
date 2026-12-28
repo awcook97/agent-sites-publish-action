@@ -11,3 +11,5 @@ jobs:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5
       - name: Offline tests (local stub server, no network, no secrets)
         run: bash tests/test.sh
+      - name: Same failures as the other clients (fault stub)
+        run: python3 tests/reliability/matrix.py
